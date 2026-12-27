@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy
+      - run: uv run pytest --cov --cov-fail-under=90
+
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/eval
+          key: eval-${{ hashFiles('eval/sources.yaml') }}
+      - run: uv sync --locked
+      # Fails when fewer questions are answered correctly than recorded in docs/EVALUATION.md.
+      - run: uv run semantic-agent evaluate --min-right 100
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv export --locked --no-dev --no-emit-project --output-file requirements.txt
+      - run: uvx pip-audit==2.10.1 --requirement requirements.txt --require-hashes --disable-pip
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --tag semantic-agent .
+      - name: Start the container and ask a question about the example data
+        run: |
+          docker run --detach --name app --publish 8000:8000 --env SEMANTIC_AGENT_TOKEN=ci semantic-agent
+          curl --silent --show-error --fail --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+          ask() { curl --silent --show-error --fail --header 'Authorization: Bearer ci' "$@"; }
+          id=$(ask --request POST http://127.0.0.1:8000/datasets/demo | jq --raw-output .id)
+          ask --header 'Content-Type: application/json' --data '{"question": "why did revenue fall in September 2025?"}' \
+            "http://127.0.0.1:8000/datasets/$id/ask" | tee answer.json
+          grep --quiet 'West' answer.json
