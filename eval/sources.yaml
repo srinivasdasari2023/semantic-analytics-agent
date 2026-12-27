@@ -1,0 +1,39 @@
+# Public data used by the evaluation. Files are downloaded, checked and never committed.
+# `links` lists the relationships that exist, as child.column > parent. For the three databases
+# they are the declared foreign keys; for jaffle (plain CSV files) they were written by hand.
+chinook:
+  licence: MIT
+  files:
+    - url: https://raw.githubusercontent.com/lerocha/chinook-database/7f67772503d71ba90f19283c38e93923addb43fa/ChinookDatabase/DataSources/Chinook_Sqlite.sqlite
+      sha256: 7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15
+northwind:
+  licence: MIT
+  files:
+    - url: https://raw.githubusercontent.com/jpwhite3/northwind-SQLite3/4f56e7f5906dfd23b25244c5bfe8fb5da6402efd/dist/northwind.db
+      sha256: 2f4f5c68dfcd33ba27373eae48c7a4869800c68095ee0f9f0da494f83382a877
+sakila:
+  licence: BSD-3-Clause
+  files:
+    - url: https://raw.githubusercontent.com/bradleygrant/sakila-sqlite3/9394b42d13888c3d3d3d56cd7e9c84fadafb71c7/sakila_master.db
+      sha256: 88c91a4a1a6b61f9d3f35904c0a173c887b25e73f20c3c2fdb073818c06f4268
+jaffle:
+  licence: not stated in the repository at this commit
+  files:
+    - url: https://raw.githubusercontent.com/dbt-labs/jaffle-shop/5beb145b00f5465ec759cfcdd9745e858818cf95/seeds/jaffle-data/raw_customers.csv
+      sha256: 095040bccc984e2f654e4f6d9081f5476a7f577398d2a0fb5a19fb32af2c763f
+    - url: https://raw.githubusercontent.com/dbt-labs/jaffle-shop/5beb145b00f5465ec759cfcdd9745e858818cf95/seeds/jaffle-data/raw_items.csv
+      sha256: bc18d101291697036d97e9fd0e6deb43fef6d1b5ce2282167462a882513980ca
+    - url: https://raw.githubusercontent.com/dbt-labs/jaffle-shop/5beb145b00f5465ec759cfcdd9745e858818cf95/seeds/jaffle-data/raw_orders.csv
+      sha256: e8ee89233d417fd695d016588649c008d930110d50027480bb95b443ec0dc76b
+    - url: https://raw.githubusercontent.com/dbt-labs/jaffle-shop/5beb145b00f5465ec759cfcdd9745e858818cf95/seeds/jaffle-data/raw_products.csv
+      sha256: 01825b18e182090b6770cee6aaf7bd52d5781a0c74bb1ff2872aac4b47809f0d
+    - url: https://raw.githubusercontent.com/dbt-labs/jaffle-shop/5beb145b00f5465ec759cfcdd9745e858818cf95/seeds/jaffle-data/raw_stores.csv
+      sha256: bb7139663957360115b1085baa287bdfa953544e7a10d895c2880ac2ecd3a21c
+    - url: https://raw.githubusercontent.com/dbt-labs/jaffle-shop/5beb145b00f5465ec759cfcdd9745e858818cf95/seeds/jaffle-data/raw_supplies.csv
+      sha256: 309a2d1cfd330da2b493b411d2fe5e0aef1b463ed0281760691793f8b423bde1
+  links:
+    - raw_orders.customer > raw_customers
+    - raw_orders.store_id > raw_stores
+    - raw_items.order_id > raw_orders
+    - raw_items.sku > raw_products
+    - raw_supplies.sku > raw_products
